@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Booklytics</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_scan">Scan ISBN</string>
+    <string name="cd_scan_isbn">Scan a book barcode</string>
+    <string name="cd_notifications">Notifications</string>
+
+    <!-- Home -->
+    <string name="home_greeting_morning">Good morning</string>
+    <string name="home_greeting_afternoon">Good afternoon</string>
+    <string name="home_greeting_evening">Good evening</string>
+    <string name="home_greeting_night">Reading late?</string>
+    <string name="home_continue">Continue</string>
+    <!-- %1$d = percent, %2$d = current page, %3$d = total pages. %% prints a literal percent sign. -->
+    <string name="home_progress">%1$d%% · p. %2$d of %3$d</string>
+    <string name="home_keep_reading">Keep reading</string>
+    <string name="home_empty_title">Nothing on the go</string>
+    <string name="home_empty_body">Scan a book or find one in Search to start tracking it.</string>
+    <string name="home_section_picked">Picked for you</string>
+    <string name="home_section_trending">Trending today</string>
+    <string name="home_section_popular_month">Popular this month</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_error_title">Couldn\'t load books</string>
+    <string name="home_error_body">Check your connection and try again.</string>
+
+    <!-- Common -->
+    <string name="action_retry">Try again</string>
+    <string name="placeholder_coming_soon">Coming in the next steps</string>
+</resources>

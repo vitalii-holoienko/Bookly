@@ -1,42 +1,73 @@
 package io.github.vitaliiholoienko.booklytics.data.fake
 
 import io.github.vitaliiholoienko.booklytics.domain.model.Book
-import io.github.vitaliiholoienko.booklytics.domain.model.CurrentRead
+import io.github.vitaliiholoienko.booklytics.domain.model.BookDetails
+import io.github.vitaliiholoienko.booklytics.domain.model.Genre
+import io.github.vitaliiholoienko.booklytics.domain.model.SeriesBook
+import io.github.vitaliiholoienko.booklytics.domain.model.SeriesInfo
 import io.github.vitaliiholoienko.booklytics.domain.repository.BookRepository
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
-/**
- * In-memory data so we can build and polish the UI before the network layer exists.
- * Public-domain classics only, so no real-world data is invented here.
- *
- * The artificial [delay] makes the loading state visible, so we can see and design it.
- */
 class FakeBookRepository(
     private val latencyMs: Long = 600,
 ) : BookRepository {
-
-    private val currentRead = MutableStateFlow<CurrentRead?>(
-        CurrentRead(book = Books.hound, currentPage = 142),
-    )
-
-    override fun observeCurrentRead(): Flow<CurrentRead?> = currentRead.asStateFlow()
-
-    override suspend fun getRecommended(): List<Book> {
+    override suspend fun getRecommended(subjects: List<String>): List<Book> {
         delay(latencyMs)
         return listOf(Books.moonstone, Books.dracula, Books.timeMachine, Books.frankenstein, Books.womanInWhite)
-    }
-
-    override suspend fun getPopular(): List<Book> {
-        delay(latencyMs)
-        return listOf(Books.prideAndPrejudice, Books.janeEyre, Books.greatExpectations, Books.mobyDick)
     }
 
     override suspend fun getTrending(): List<Book> {
         delay(latencyMs)
         return listOf(Books.dorianGray, Books.walden, Books.odyssey, Books.warOfTheWorlds, Books.emma)
+    }
+
+    override suspend fun getTopInGenre(genre: Genre): List<Book> {
+        delay(latencyMs)
+        return listOf(Books.dracula, Books.frankenstein, Books.moonstone)
+    }
+
+    override suspend fun getMostWanted(): List<Book> {
+        delay(latencyMs)
+        return listOf(Books.prideAndPrejudice, Books.janeEyre, Books.greatExpectations, Books.mobyDick)
+    }
+
+    override suspend fun getNewThisYear(): List<Book> {
+        delay(latencyMs)
+        return listOf(Books.emma, Books.walden)
+    }
+
+    override fun peekBook(bookId: String): Book? = null
+
+    override suspend fun getBookDetails(bookId: String): BookDetails {
+        delay(latencyMs)
+        return BookDetails(
+            book = Books.hound,
+            description = "Sherlock Holmes and Dr Watson investigate the legend of a supernatural hound.",
+            subjects = listOf("Detective", "Mystery", "Classics"),
+            averageRating = 4.1,
+            ratingsCount = 120,
+            series = SeriesInfo("sherlock", "Sherlock Holmes", "5"),
+        )
+    }
+
+    override suspend fun getSeriesBooks(seriesKey: String): List<SeriesBook> {
+        delay(latencyMs)
+        return listOf(SeriesBook(Books.hound, "5"))
+    }
+
+    override suspend fun getSimilar(details: BookDetails): List<Book> {
+        delay(latencyMs)
+        return listOf(Books.moonstone, Books.womanInWhite)
+    }
+
+    override suspend fun search(query: String): List<Book> {
+        delay(latencyMs)
+        return listOf(Books.hound, Books.moonstone).filter { it.title.contains(query, ignoreCase = true) }
+    }
+
+    override suspend fun findByIsbn(isbn: String): Book? {
+        delay(latencyMs)
+        return Books.hound
     }
 
     private object Books {

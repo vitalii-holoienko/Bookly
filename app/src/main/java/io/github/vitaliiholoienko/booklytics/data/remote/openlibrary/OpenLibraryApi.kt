@@ -6,39 +6,67 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 private const val BASE_URL = "https://openlibrary.org"
+private const val LIST_FIELDS = "key,title,author_name,cover_i,first_publish_year,number_of_pages_median"
+private const val DETAIL_FIELDS = "$LIST_FIELDS,subject,description,series_key,series_name,series_position"
+private const val SERIES_FIELDS = "$LIST_FIELDS,series_key,series_position"
 
-// Ask only for the fields we use: smaller responses, faster parsing.
-private const val SEARCH_FIELDS = "key,title,author_name,cover_i,first_publish_year,number_of_pages_median"
-
-/**
- * Open Library — free, no API key. Docs: https://openlibrary.org/developers/api
- *
- * Ktor calls are main-safe: the network and JSON parsing run on Ktor's own threads,
- * so these suspend functions can be called from viewModelScope without withContext(IO).
- */
 class OpenLibraryApi(private val client: HttpClient) {
 
-    /** What Open Library readers are opening most in the given [period]. */
     suspend fun trending(period: TrendingPeriod, limit: Int = 20): List<OlWorkDto> =
         client.get("$BASE_URL/trending/${period.path}.json") {
             parameter("limit", limit)
         }.body<OlTrendingResponse>().works
 
-    /** Best-rated works for a subject, e.g. "fiction", "mystery", "science_fiction". */
-    suspend fun bySubject(subject: String, limit: Int = 20): List<OlWorkDto> =
+    suspend fun search(
+        sort: SearchSort,
+        subject: String? = null,
+        query: String? = null,
+        limit: Int = 20,
+    ): List<OlWorkDto> =
         client.get("$BASE_URL/search.json") {
-            parameter("subject", subject)
-            parameter("sort", "rating")
+            query?.let { parameter("q", it) }
+            subject?.let { parameter("subject", it) }
+            parameter("sort", sort.value)
             parameter("limit", limit)
-            parameter("fields", SEARCH_FIELDS)
+            parameter("fields", LIST_FIELDS)
+        }.body<OlSearchResponse>().docs
+
+    suspend fun searchText(query: String, limit: Int = 30): List<OlWorkDto> =
+        client.get("$BASE_URL/search.json") {
+            parameter("q", query)
+            parameter("limit", limit)
+            parameter("fields", LIST_FIELDS)
+        }.body<OlSearchResponse>().docs
+
+    suspend fun workDetails(workId: String): OlWorkDto? =
+        client.get("$BASE_URL/search.json") {
+            parameter("q", "key:\"/works/$workId\"")
+            parameter("fields", DETAIL_FIELDS)
+            parameter("limit", 1)
+        }.body<OlSearchResponse>().docs.firstOrNull()
+
+    suspend fun ratings(workId: String): OlRatingsResponse =
+        client.get("$BASE_URL/works/$workId/ratings.json").body()
+
+    suspend fun series(seriesKey: String, limit: Int = 50): List<OlWorkDto> =
+        client.get("$BASE_URL/search.json") {
+            parameter("q", "series_key:\"$seriesKey\"")
+            parameter("fields", SERIES_FIELDS)
+            parameter("limit", limit)
         }.body<OlSearchResponse>().docs
 }
 
 enum class TrendingPeriod(val path: String) { Daily("daily"), Weekly("weekly"), Monthly("monthly"), Yearly("yearly") }
 
-// --- DTOs: the exact JSON shape Open Library returns. Never used outside the data layer. ---
+enum class SearchSort(val value: String) {
+    Rating("rating"),
+    ReadingLog("readinglog"),
+    WantToRead("want_to_read"),
+    New("new"),
+}
 
 @Serializable
 data class OlTrendingResponse(
@@ -50,13 +78,28 @@ data class OlSearchResponse(
     val docs: List<OlWorkDto> = emptyList(),
 )
 
-/** Trending and search return works in the same shape, so one DTO serves both. */
 @Serializable
 data class OlWorkDto(
-    val key: String,                                         // "/works/OL45804W"
+    val key: String,
     val title: String,
     @SerialName("author_name") val authorNames: List<String> = emptyList(),
     @SerialName("cover_i") val coverId: Long? = null,
     @SerialName("first_publish_year") val firstPublishYear: Int? = null,
     @SerialName("number_of_pages_median") val pagesMedian: Int? = null,
+    @SerialName("subject") val subjects: List<String> = emptyList(),
+    val description: JsonElement? = null,
+    @SerialName("series_key") val seriesKeys: List<String> = emptyList(),
+    @SerialName("series_name") val seriesNames: List<String> = emptyList(),
+    @SerialName("series_position") val seriesPositions: List<String> = emptyList(),
+)
+
+@Serializable
+data class OlRatingsResponse(
+    val summary: OlRatingsSummary = OlRatingsSummary(),
+)
+
+@Serializable
+data class OlRatingsSummary(
+    val average: Double? = null,
+    val count: Int = 0,
 )

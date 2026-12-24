@@ -1,25 +1,23 @@
 package io.github.vitaliiholoienko.booklytics.domain.repository
 
 import io.github.vitaliiholoienko.booklytics.domain.model.Book
-import io.github.vitaliiholoienko.booklytics.domain.model.CurrentRead
-import kotlinx.coroutines.flow.Flow
+import io.github.vitaliiholoienko.booklytics.domain.model.BookDetails
+import io.github.vitaliiholoienko.booklytics.domain.model.Genre
+import io.github.vitaliiholoienko.booklytics.domain.model.SeriesBook
 
-/**
- * The contract the UI layer depends on. It says WHAT data exists, not WHERE it comes from.
- *
- * Today the implementation is [io.github.vitaliiholoienko.booklytics.data.fake.FakeBookRepository].
- * In step 3 it becomes a real one (Room + APIs) and no screen code changes — only one line in Koin.
- */
 interface BookRepository {
 
-    /**
-     * A Flow, because this value changes while the screen is open
-     * (the user updates their page on another screen → Home updates by itself).
-     */
-    fun observeCurrentRead(): Flow<CurrentRead?>
-
-    /** One-shot loads: a suspend function returns once, there is nothing to observe. */
-    suspend fun getRecommended(): List<Book>
-    suspend fun getPopular(): List<Book>
+    suspend fun getRecommended(subjects: List<String>): List<Book>
     suspend fun getTrending(): List<Book>
+    suspend fun getTopInGenre(genre: Genre): List<Book>
+    suspend fun getMostWanted(): List<Book>
+    suspend fun getNewThisYear(): List<Book>
+
+    fun peekBook(bookId: String): Book?
+    suspend fun getBookDetails(bookId: String): BookDetails
+    suspend fun getSeriesBooks(seriesKey: String): List<SeriesBook>
+    suspend fun getSimilar(details: BookDetails): List<Book>
+
+    suspend fun search(query: String): List<Book>
+    suspend fun findByIsbn(isbn: String): Book?
 }

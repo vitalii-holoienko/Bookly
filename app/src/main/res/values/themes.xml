@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-        The window theme is what Android shows BEFORE Compose draws its first frame.
-        A dark parent + our background color means no white flash on cold start.
-    -->
     <style name="Theme.Booklytics" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/booklytics_ink</item>
     </style>

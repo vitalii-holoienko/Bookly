@@ -42,12 +42,6 @@ import io.github.vitaliiholoienko.booklytics.navigation.isInHierarchy
 
 val BottomBarHeight = 72.dp
 
-/**
- * Frosted-glass bottom bar: 2 tabs · raised scanner button · 2 tabs.
- *
- * The glass is real: content registered with `Modifier.hazeSource(hazeState)` (the NavHost)
- * is captured and blurred behind this bar, so covers scrolling underneath show through, softened.
- */
 @Composable
 fun GlassBottomBar(
     currentDestination: NavDestination?,
@@ -66,16 +60,14 @@ fun GlassBottomBar(
                     style = HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainerLow),
                 )
                 .drawBehind { drawLine(hairline, Offset.Zero, Offset(size.width, 0f), strokeWidth = 1.dp.toPx()) }
-                // The blur goes UNDER the system navigation bar too, then the content is padded up.
                 .navigationBarsPadding()
                 .height(BottomBarHeight)
-                // selectableGroup + selectable(role = Tab): TalkBack says "Home, tab, 1 of 4, selected".
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val tabs = TopLevelDestination.entries
             tabs.take(2).forEach { BarTab(it, currentDestination.isInHierarchy(it.routeClass), onTabSelected) }
-            Spacer(Modifier.weight(1f)) // slot under the scanner button
+            Spacer(Modifier.weight(1f))
             tabs.drop(2).forEach { BarTab(it, currentDestination.isInHierarchy(it.routeClass), onTabSelected) }
         }
         ScanButton(
@@ -107,7 +99,7 @@ private fun RowScope.BarTab(
     ) {
         Icon(
             imageVector = if (selected) destination.selectedIcon else destination.unselectedIcon,
-            contentDescription = null, // the label below is the accessible name
+            contentDescription = null,
             tint = color,
         )
         Text(stringResource(destination.labelRes), style = MaterialTheme.typography.labelSmall, color = color)

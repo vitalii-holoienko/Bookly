@@ -10,8 +10,14 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import io.github.vitaliiholoienko.booklytics.R
+import io.github.vitaliiholoienko.booklytics.domain.model.Book
+import io.github.vitaliiholoienko.booklytics.feature.details.BookDetailsScreen
 import io.github.vitaliiholoienko.booklytics.feature.home.HomeScreen
+import io.github.vitaliiholoienko.booklytics.feature.library.LibraryScreen
+import io.github.vitaliiholoienko.booklytics.feature.scanner.IsbnLookupScreen
+import io.github.vitaliiholoienko.booklytics.feature.search.SearchScreen
 import io.github.vitaliiholoienko.booklytics.ui.components.PlaceholderScreen
 
 @Composable
@@ -20,31 +26,47 @@ fun BooklyticsNavHost(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
+    val openBook: (Book) -> Unit = { book -> navController.navigate(BookDetailsRoute(book.id)) }
     NavHost(
         navController = navController,
         startDestination = HomeRoute,
         modifier = modifier,
     ) {
         composable<HomeRoute> {
-            HomeScreen(
-                contentPadding = contentPadding,
-                onBookClick = { /* Step 4: navController.navigate(BookDetailsRoute(it.id)) */ },
+            HomeScreen(contentPadding = contentPadding, onBookClick = openBook)
+        }
+        composable<SearchRoute> {
+            SearchScreen(contentPadding = contentPadding, onBookClick = openBook)
+        }
+        composable<LibraryRoute> {
+            LibraryScreen(contentPadding = contentPadding, onBookClick = openBook)
+        }
+        composable<ProfileRoute> { PlaceholderScreen(R.string.nav_profile, contentPadding) }
+        composable<IsbnLookupRoute> { entry ->
+            IsbnLookupScreen(
+                isbn = entry.toRoute<IsbnLookupRoute>().isbn,
+                onFound = { bookId ->
+                    navController.navigate(BookDetailsRoute(bookId)) {
+                        popUpTo<IsbnLookupRoute> { inclusive = true }
+                    }
+                },
+                onSearchInstead = {
+                    navController.popBackStack()
+                    navController.navigateToTopLevel(TopLevelDestination.Search)
+                },
+                onBack = navController::navigateUp,
             )
         }
-        composable<SearchRoute> { PlaceholderScreen(R.string.nav_search, contentPadding) }
-        composable<LibraryRoute> { PlaceholderScreen(R.string.nav_library, contentPadding) }
-        composable<ProfileRoute> { PlaceholderScreen(R.string.nav_profile, contentPadding) }
-        composable<ScannerRoute> { PlaceholderScreen(R.string.nav_scan, contentPadding) }
+        composable<BookDetailsRoute> { entry ->
+            BookDetailsScreen(
+                bookId = entry.toRoute<BookDetailsRoute>().bookId,
+                onBack = navController::navigateUp,
+                onBookClick = openBook,
+            )
+        }
     }
 }
 
-/**
- * Standard bottom-navigation behaviour:
- * - popUpTo(start) { saveState = true }: tabs don't pile up on the back stack;
- *   Back from any tab goes to Home, then exits. The tab we leave keeps its state.
- * - launchSingleTop: tapping the current tab again does not create a second copy.
- * - restoreState: coming back to a tab restores its scroll position and inner screens.
- */
 fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
@@ -53,6 +75,5 @@ fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
     }
 }
 
-/** True if [routeClass] is this destination or one of its parents (nested graphs). */
 fun NavDestination?.isInHierarchy(routeClass: kotlin.reflect.KClass<*>): Boolean =
     this?.hierarchy?.any { it.hasRoute(routeClass) } == true

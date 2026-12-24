@@ -1,12 +1,6 @@
 package io.github.vitaliiholoienko.booklytics.feature.home
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -36,9 +32,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -54,17 +54,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.vitaliiholoienko.booklytics.R
 import io.github.vitaliiholoienko.booklytics.domain.model.Book
 import io.github.vitaliiholoienko.booklytics.domain.model.CurrentRead
+import io.github.vitaliiholoienko.booklytics.domain.model.Genre
+import io.github.vitaliiholoienko.booklytics.ui.labelRes
 import io.github.vitaliiholoienko.booklytics.ui.components.BookCover
+import io.github.vitaliiholoienko.booklytics.ui.components.shimmer
 import io.github.vitaliiholoienko.booklytics.ui.theme.BooklyticsTheme
 import io.github.vitaliiholoienko.booklytics.ui.theme.DefaultGlow
 import io.github.vitaliiholoienko.booklytics.ui.theme.coverColorFor
 import org.koin.compose.viewmodel.koinViewModel
 import java.time.LocalTime
 
-/**
- * STATEFUL entry point: gets the ViewModel from Koin and collects its state.
- * Only this function knows about the ViewModel.
- */
 @Composable
 fun HomeScreen(
     contentPadding: PaddingValues,
@@ -72,34 +71,30 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
-    // collectAsStateWithLifecycle stops collecting when the app goes to background
-    // (plain collectAsState would keep working and waste battery).
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreenContent(
         state = state,
         contentPadding = contentPadding,
         onBookClick = onBookClick,
         onRetry = viewModel::onRetry,
+        onGenreSelected = viewModel::onGenreSelected,
         modifier = modifier,
     )
 }
 
-/**
- * STATELESS UI: takes plain data and callbacks. No ViewModel, no Koin —
- * so it works in @Preview and in UI tests with any state we want.
- */
 @Composable
 fun HomeScreenContent(
     state: HomeUiState,
     contentPadding: PaddingValues,
     onBookClick: (Book) -> Unit,
     onRetry: () -> Unit,
+    onGenreSelected: (Genre) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (state) {
         HomeUiState.Loading -> HomeLoading(modifier)
         HomeUiState.Error -> HomeError(onRetry, modifier)
-        is HomeUiState.Content -> HomeFeed(state, contentPadding, onBookClick, modifier)
+        is HomeUiState.Content -> HomeFeed(state, contentPadding, onBookClick, onGenreSelected, modifier)
     }
 }
 
@@ -108,44 +103,40 @@ private fun HomeFeed(
     state: HomeUiState.Content,
     contentPadding: PaddingValues,
     onBookClick: (Book) -> Unit,
+    onGenreSelected: (Genre) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        // Bottom padding = height of the glass bar, so the last row can scroll out from under it.
         contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         item(key = "header") {
             GlowHeader(currentRead = state.currentRead, onBookClick = onBookClick)
         }
-        // `key` lets Compose keep each row's scroll position when the list changes.
-        items(state.sections, key = { it.type }) { section ->
-            BookSectionRow(section = section, onBookClick = onBookClick)
+        items(state.rows, key = { it.key }) { row ->
+            when (row) {
+                is HomeRow.Books -> BookSectionRow(section = row.section, onBookClick = onBookClick)
+                is HomeRow.GenreTop -> GenreTopRow(row, onGenreSelected = onGenreSelected, onBookClick = onBookClick)
+            }
         }
     }
 }
-
-// ---------------------------------------------------------------------------------------------
-// Header: greeting + "Continue reading" over a soft glow in the book's color
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun GlowHeader(
     currentRead: CurrentRead?,
     onBookClick: (Book) -> Unit,
 ) {
-    // Placeholder: derived from the placeholder cover color. In a later step we extract it
-    // from the real cover image with androidx.palette, so every book gets its own glow.
-    val glow = currentRead
-        ?.let { lerp(coverColorFor(it.book.id), Color.White, 0.12f) }
+    var coverGlow by remember(currentRead?.book?.id) { mutableStateOf<Color?>(null) }
+    val targetGlow = coverGlow
+        ?: currentRead?.let { lerp(coverColorFor(it.book.id), Color.White, 0.12f) }
         ?: DefaultGlow
+    val glow by animateColorAsState(targetGlow, tween(600), label = "home-glow")
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // drawBehind paints in the draw phase only: no extra layout node, no recomposition
-            // when it redraws. The gradient fades to transparent, so it blends into the background.
             .drawBehind {
                 drawRect(
                     brush = Brush.radialGradient(
@@ -165,9 +156,11 @@ private fun GlowHeader(
         ) {
             GreetingRow()
             if (currentRead != null) {
-                ContinueReadingCard(currentRead, onContinue = { onBookClick(currentRead.book) })
-            } else {
-                EmptyCurrentRead()
+                ContinueReadingCard(
+                    currentRead = currentRead,
+                    onContinue = { onBookClick(currentRead.book) },
+                    onCoverColor = { coverGlow = lerp(it, Color.White, 0.08f) },
+                )
             }
         }
     }
@@ -185,7 +178,7 @@ private fun GreetingRow() {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
         )
-        IconButton(onClick = { /* Notifications: later step */ }) {
+        IconButton(onClick = {}) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.cd_notifications),
@@ -194,7 +187,6 @@ private fun GreetingRow() {
     }
 }
 
-/** Pure function → trivial to unit test. */
 @StringRes
 internal fun greetingFor(hour: Int): Int = when (hour) {
     in 5..11 -> R.string.home_greeting_morning
@@ -207,13 +199,14 @@ internal fun greetingFor(hour: Int): Int = when (hour) {
 private fun ContinueReadingCard(
     currentRead: CurrentRead,
     onContinue: () -> Unit,
+    onCoverColor: (Color) -> Unit,
 ) {
     val book = currentRead.book
     Row(
         horizontalArrangement = Arrangement.spacedBy(18.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        BookCover(book = book, modifier = Modifier.width(128.dp), elevation = 20.dp)
+        BookCover(book = book, modifier = Modifier.width(128.dp), elevation = 20.dp, onCoverColor = onCoverColor)
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -242,7 +235,7 @@ private fun ContinueReadingCard(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                 )
                 LinearProgressIndicator(
-                    progress = { progress }, // lambda: read in draw phase, cheap to animate later
+                    progress = { progress },
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.outline,
@@ -266,29 +259,6 @@ private fun ContinueReadingCard(
 }
 
 @Composable
-private fun EmptyCurrentRead() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f))
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge)
-        Text(
-            stringResource(R.string.home_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Sections: title row + horizontal carousel of covers
-// ---------------------------------------------------------------------------------------------
-
-@Composable
 private fun BookSectionRow(
     section: BookSection,
     onBookClick: (Book) -> Unit,
@@ -302,19 +272,88 @@ private fun BookSectionRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(section.type.titleRes), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { /* "See all" list: later step */ }) {
+            TextButton(onClick = {}) {
                 Text(stringResource(R.string.home_see_all))
             }
         }
+        BookCarousel(books = section.books, onBookClick = onBookClick)
+    }
+}
+
+@Composable
+private fun BookCarousel(
+    books: List<Book>,
+    onBookClick: (Book) -> Unit,
+) {
+    LazyRow(
+        contentPadding = PaddingValues(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(books, key = { it.id }) { book ->
+            BookCard(book = book, onClick = { onBookClick(book) })
+        }
+    }
+}
+
+@Composable
+private fun GenreTopRow(
+    row: HomeRow.GenreTop,
+    onGenreSelected: (Genre) -> Unit,
+    onBookClick: (Book) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.home_section_top_in_genre, stringResource(row.selected.labelRes)),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(horizontal = 20.dp),
+        )
         LazyRow(
-            // contentPadding instead of Modifier.padding: the first cover starts aligned with the
-            // title, but covers still scroll all the way to the screen edge.
             contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(section.books, key = { it.id }) { book ->
-                BookCard(book = book, onClick = { onBookClick(book) })
+            items(row.genres, key = { it.name }) { genre ->
+                val selected = genre == row.selected
+                FilterChip(
+                    selected = selected,
+                    onClick = { onGenreSelected(genre) },
+                    label = { Text(stringResource(genre.labelRes), style = MaterialTheme.typography.labelLarge) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        labelColor = MaterialTheme.colorScheme.onSurface,
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = MaterialTheme.colorScheme.outline,
+                        selectedBorderColor = Color.Transparent,
+                    ),
+                )
             }
+        }
+        when {
+            row.isLoading -> Row(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                repeat(4) { SkeletonBox(Modifier.width(104.dp).height(156.dp)) }
+            }
+            row.failed -> Row(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.home_genre_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { onGenreSelected(row.selected) }) {
+                    Text(stringResource(R.string.action_retry))
+                }
+            }
+            else -> BookCarousel(books = row.books.orEmpty(), onBookClick = onBookClick)
         }
     }
 }
@@ -327,8 +366,6 @@ private fun BookCard(
     Column(
         modifier = Modifier
             .width(104.dp)
-            .clip(RoundedCornerShape(12.dp))
-            // clickable merges the children's text for TalkBack: "Dracula, Bram Stoker, button".
             .clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -347,56 +384,35 @@ private fun BookCard(
 private val SectionType.titleRes: Int
     get() = when (this) {
         SectionType.PickedForYou -> R.string.home_section_picked
+        SectionType.PopularPicks -> R.string.home_section_popular_picks
         SectionType.Trending -> R.string.home_section_trending
-        SectionType.PopularThisMonth -> R.string.home_section_popular_month
+        SectionType.MostWanted -> R.string.home_section_most_wanted
+        SectionType.NewThisYear -> R.string.home_section_new_this_year
     }
-
-// ---------------------------------------------------------------------------------------------
-// Loading and error
-// ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun HomeLoading(modifier: Modifier = Modifier) {
-    // Skeleton instead of a spinner: the layout does not jump when content arrives,
-    // and the screen feels faster even with the same load time.
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.7f,
-        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
-        label = "skeleton-alpha",
-    )
-    val block = MaterialTheme.colorScheme.surfaceContainerHigh
     Column(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp)
-            .alpha(pulse),
+            .padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Spacer(Modifier.height(32.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            SkeletonBox(block, Modifier.width(128.dp).height(192.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Spacer(Modifier.height(60.dp))
-                SkeletonBox(block, Modifier.fillMaxWidth().height(24.dp))
-                SkeletonBox(block, Modifier.fillMaxWidth(0.6f).height(14.dp))
-                SkeletonBox(block, Modifier.fillMaxWidth().height(40.dp))
-            }
-        }
-        repeat(2) {
+        SkeletonBox(Modifier.width(140.dp).height(20.dp))
+        repeat(3) {
             Spacer(Modifier.height(12.dp))
-            SkeletonBox(block, Modifier.width(140.dp).height(20.dp))
+            SkeletonBox(Modifier.width(160.dp).height(22.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                repeat(4) { SkeletonBox(block, Modifier.width(104.dp).height(156.dp)) }
+                repeat(4) { SkeletonBox(Modifier.width(104.dp).height(156.dp)) }
             }
         }
     }
 }
 
 @Composable
-private fun SkeletonBox(color: Color, modifier: Modifier) {
-    Box(modifier.clip(RoundedCornerShape(10.dp)).background(color))
+private fun SkeletonBox(modifier: Modifier) {
+    Box(modifier.clip(RoundedCornerShape(10.dp)).shimmer())
 }
 
 @Composable
@@ -416,10 +432,6 @@ private fun HomeError(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Previews (Android Studio → Split/Design view). They use the stateless function only.
-// ---------------------------------------------------------------------------------------------
-
 private val previewBooks = listOf(
     Book("p1", "The Moonstone", listOf("Wilkie Collins")),
     Book("p2", "Dracula", listOf("Bram Stoker")),
@@ -437,14 +449,15 @@ private fun HomeContentPreview() {
                     Book("hound", "The Hound of the Baskervilles", listOf("Arthur Conan Doyle"), pageCount = 380),
                     currentPage = 142,
                 ),
-                sections = listOf(
-                    BookSection(SectionType.PickedForYou, previewBooks),
-                    BookSection(SectionType.Trending, previewBooks.reversed()),
+                rows = listOf(
+                    HomeRow.Books(BookSection(SectionType.PickedForYou, previewBooks)),
+                    HomeRow.GenreTop(Genre.entries, Genre.Fantasy, previewBooks.reversed(), failed = false),
                 ),
             ),
             contentPadding = PaddingValues(bottom = 88.dp),
             onBookClick = {},
             onRetry = {},
+            onGenreSelected = {},
         )
     }
 }
@@ -452,5 +465,5 @@ private fun HomeContentPreview() {
 @Preview(widthDp = 390, heightDp = 844, showBackground = true, backgroundColor = 0xFF0F1115)
 @Composable
 private fun HomeLoadingPreview() {
-    BooklyticsTheme { HomeScreenContent(HomeUiState.Loading, PaddingValues(), {}, {}) }
+    BooklyticsTheme { HomeScreenContent(HomeUiState.Loading, PaddingValues(), {}, {}, {}) }
 }

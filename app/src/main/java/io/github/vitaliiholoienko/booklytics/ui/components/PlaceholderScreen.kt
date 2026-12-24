@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.vitaliiholoienko.booklytics.R
 
-/** Temporary screen for tabs we have not built yet, so navigation can be tested end to end. */
 @Composable
 fun PlaceholderScreen(
     @StringRes titleRes: Int,

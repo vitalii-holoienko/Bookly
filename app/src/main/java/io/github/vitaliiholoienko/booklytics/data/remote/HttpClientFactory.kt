@@ -13,27 +13,15 @@ import io.ktor.http.HttpHeaders
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 
-/**
- * Open Library asks API clients to identify themselves; an identified client
- * gets a higher rate limit and can be contacted instead of blocked.
- */
 private const val USER_AGENT = "Booklytics/0.1 (+https://github.com/vitalii-holoienko/Bookly)"
 
-/**
- * One HttpClient for the whole app (Koin `single`). A client owns a connection pool and
- * threads, so creating one per request would waste both.
- */
 fun createHttpClient(isDebug: Boolean): HttpClient = HttpClient(OkHttp) {
-    // Non-2xx responses throw (ClientRequestException / ServerResponseException)
-    // instead of silently trying to parse an error page as JSON.
     expectSuccess = true
 
     install(ContentNegotiation) {
         json(
             Json {
-                // APIs add fields all the time. Without this, one new field = crash.
                 ignoreUnknownKeys = true
-                // A field that is null in JSON but non-null in our DTO gets its default value.
                 coerceInputValues = true
             },
         )

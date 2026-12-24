@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">Booklytics</string>
 
-    <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_search">Search</string>
     <string name="nav_library">Library</string>
@@ -11,25 +10,107 @@
     <string name="cd_scan_isbn">Scan a book barcode</string>
     <string name="cd_notifications">Notifications</string>
 
-    <!-- Home -->
     <string name="home_greeting_morning">Good morning</string>
     <string name="home_greeting_afternoon">Good afternoon</string>
     <string name="home_greeting_evening">Good evening</string>
     <string name="home_greeting_night">Reading late?</string>
     <string name="home_continue">Continue</string>
-    <!-- %1$d = percent, %2$d = current page, %3$d = total pages. %% prints a literal percent sign. -->
     <string name="home_progress">%1$d%% · p. %2$d of %3$d</string>
     <string name="home_keep_reading">Keep reading</string>
-    <string name="home_empty_title">Nothing on the go</string>
-    <string name="home_empty_body">Scan a book or find one in Search to start tracking it.</string>
     <string name="home_section_picked">Picked for you</string>
     <string name="home_section_trending">Trending today</string>
-    <string name="home_section_popular_month">Popular this month</string>
+    <string name="home_section_popular_picks">Popular picks</string>
+    <string name="home_section_most_wanted">Most wanted</string>
+    <string name="home_section_new_this_year">New this year</string>
+    <string name="home_section_top_in_genre">Top in %1$s</string>
+    <string name="home_genre_error">Couldn\'t load this genre</string>
     <string name="home_see_all">See all</string>
     <string name="home_error_title">Couldn\'t load books</string>
     <string name="home_error_body">Check your connection and try again.</string>
 
-    <!-- Common -->
     <string name="action_retry">Try again</string>
     <string name="placeholder_coming_soon">Coming in the next steps</string>
+
+    <string name="onboarding_title">What do you like to read?</string>
+    <string name="onboarding_subtitle">Pick at least 3 genres and we\'ll tune your feed. You can change them later.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_continue">Continue</string>
+    <plurals name="onboarding_pick_more">
+        <item quantity="one">Pick %1$d more</item>
+        <item quantity="other">Pick %1$d more</item>
+    </plurals>
+
+    <string name="genre_fantasy">Fantasy</string>
+    <string name="genre_science_fiction">Sci-fi</string>
+    <string name="genre_mystery">Mystery</string>
+    <string name="genre_thriller">Thriller</string>
+    <string name="genre_romance">Romance</string>
+    <string name="genre_horror">Horror</string>
+    <string name="genre_historical_fiction">Historical</string>
+    <string name="genre_classics">Classics</string>
+    <string name="genre_young_adult">Young adult</string>
+    <string name="genre_biography">Biography</string>
+    <string name="genre_self_help">Self-help</string>
+    <string name="genre_business">Business</string>
+    <string name="genre_psychology">Psychology</string>
+    <string name="genre_philosophy">Philosophy</string>
+
+    <string name="cd_back">Back</string>
+    <string name="action_save">Save</string>
+
+    <string name="status_want_to_read">Want to read</string>
+    <string name="status_reading">Reading</string>
+    <string name="status_paused">Paused</string>
+    <string name="status_read">Read</string>
+    <string name="status_dropped">Dropped</string>
+    <string name="status_remove">Remove from library</string>
+    <string name="status_sheet_title">Add to shelf</string>
+    <string name="status_page_title">%1$s · which page are you on?</string>
+    <string name="status_page_label">Current page</string>
+    <plurals name="status_page_of">
+        <item quantity="one">of %1$d page</item>
+        <item quantity="other">of %1$d pages</item>
+    </plurals>
+    <string name="status_rating_title">How was it?</string>
+    <string name="status_rating_skip">Save without rating</string>
+    <plurals name="cd_rating_stars">
+        <item quantity="one">%1$d star</item>
+        <item quantity="other">%1$d stars</item>
+    </plurals>
+
+    <string name="details_add_to_library">Add to library</string>
+    <string name="details_reading_page">Reading · p. %1$d</string>
+    <string name="details_read_rating">Read · %1$d ★</string>
+    <string name="details_rating">Rating</string>
+    <string name="details_pages">Pages</string>
+    <string name="details_published">Published</string>
+    <string name="details_about">About the book</string>
+    <string name="details_read_more">Read more</string>
+    <string name="details_show_less">Show less</string>
+    <string name="details_no_description">No description yet.</string>
+    <string name="details_series">Series: %1$s</string>
+    <string name="details_series_position">Book %1$d of %2$d</string>
+    <string name="details_series_this_book">This book</string>
+    <string name="details_series_book_number">Book %1$s</string>
+    <string name="details_similar">You might also like</string>
+    <string name="details_error">Couldn\'t load this book</string>
+
+    <string name="library_title">Your library</string>
+    <string name="library_empty_title">Your shelves are empty</string>
+    <string name="library_empty_body">Open any book and tap \"Add to library\".</string>
+    <string name="library_empty_shelf_title">Nothing here yet</string>
+    <string name="library_empty_shelf_body">Books with this status will show up here.</string>
+
+    <string name="search_hint">Title, author or ISBN</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="search_browse">Browse by genre</string>
+    <string name="search_nothing_found">Nothing found for \"%1$s\"</string>
+    <string name="search_error">Search failed. Check your connection.</string>
+
+    <string name="scan_not_isbn">That barcode isn\'t a book ISBN</string>
+    <string name="scan_failed">The scanner isn\'t available on this device</string>
+    <string name="isbn_looking_up">Looking up ISBN %1$s…</string>
+    <string name="isbn_not_found">No book with ISBN %1$s in Open Library yet</string>
+    <string name="isbn_search_instead">Search by title</string>
+    <string name="isbn_error">Couldn\'t look up this ISBN</string>
 </resources>

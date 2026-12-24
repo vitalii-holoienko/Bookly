@@ -15,18 +15,13 @@ import io.github.vitaliiholoienko.booklytics.R
 import kotlinx.serialization.Serializable
 import kotlin.reflect.KClass
 
-// Type-safe routes (Navigation 2.8+). A route is a @Serializable class/object instead of a
-// string like "book/{id}". Arguments become constructor properties, so a typo or a wrong
-// argument type is a compile error, not a crash at runtime.
-
 @Serializable data object HomeRoute
 @Serializable data object SearchRoute
 @Serializable data object LibraryRoute
 @Serializable data object ProfileRoute
-@Serializable data object ScannerRoute
-// Next step: @Serializable data class BookDetailsRoute(val bookId: String)
+@Serializable data class IsbnLookupRoute(val isbn: String)
+@Serializable data class BookDetailsRoute(val bookId: String)
 
-/** The four tabs of the bottom bar. The scanner is a separate action, not a tab. */
 enum class TopLevelDestination(
     val route: Any,
     val routeClass: KClass<*>,

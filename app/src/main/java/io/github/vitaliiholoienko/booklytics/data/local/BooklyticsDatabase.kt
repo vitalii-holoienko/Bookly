@@ -4,13 +4,15 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 @Database(
     entities = [BookEntity::class, LibraryEntryEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -19,6 +21,13 @@ abstract class BooklyticsDatabase : RoomDatabase() {
 
     companion object {
         const val NAME = "booklytics.db"
+    }
+}
+
+val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE library_entries ADD COLUMN finishedAt INTEGER")
+        db.execSQL("UPDATE library_entries SET finishedAt = updatedAt WHERE status = 'Read'")
     }
 }
 

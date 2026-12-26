@@ -82,6 +82,9 @@ import io.github.vitaliiholoienko.booklytics.ui.theme.DefaultGlow
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import java.util.Locale
+import java.time.ZoneId
+import java.time.Instant
+import io.github.vitaliiholoienko.booklytics.domain.model.FinishDate
 
 @Composable
 fun BookDetailsScreen(
@@ -107,7 +110,7 @@ fun BookDetailsContent(
     onBack: () -> Unit,
     onBookClick: (Book) -> Unit,
     onRetry: () -> Unit,
-    onStatusSelected: (ReadingStatus, Int?, Int?) -> Unit,
+    onStatusSelected: (ReadingStatus, Int?, Int?, FinishDate) -> Unit,
     onRemove: () -> Unit,
 ) {
     var glow by remember { mutableStateOf(DefaultGlow) }
@@ -234,6 +237,14 @@ private fun Header(
             }
             StatsRow(book, details)
             StatusButton(entry, onStatusClick)
+            if (entry?.status == ReadingStatus.Read && entry.finishedAt != null) {
+                val date = Instant.ofEpochMilli(entry.finishedAt).atZone(ZoneId.systemDefault()).toLocalDate()
+                Text(
+                    text = stringResource(R.string.details_finished_on, formatDate(date)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -503,7 +514,7 @@ private fun BookDetailsPreview() {
             onBack = {},
             onBookClick = {},
             onRetry = {},
-            onStatusSelected = { _, _, _ -> },
+            onStatusSelected = { _, _, _, _ -> },
             onRemove = {},
         )
     }

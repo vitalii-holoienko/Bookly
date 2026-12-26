@@ -2,7 +2,9 @@ package io.github.vitaliiholoienko.booklytics.feature.details
 
 import io.github.vitaliiholoienko.booklytics.domain.model.Book
 import io.github.vitaliiholoienko.booklytics.domain.model.BookDetails
+import io.github.vitaliiholoienko.booklytics.domain.model.FinishDate
 import io.github.vitaliiholoienko.booklytics.domain.model.Genre
+import io.github.vitaliiholoienko.booklytics.domain.model.LibraryEntry
 import io.github.vitaliiholoienko.booklytics.domain.model.ReadingStatus
 import io.github.vitaliiholoienko.booklytics.domain.model.SeriesBook
 import io.github.vitaliiholoienko.booklytics.domain.model.SeriesInfo
@@ -18,15 +20,23 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BookDetailsViewModelTest {
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
     @After fun tearDown() = Dispatchers.resetMain()
+
+    private val now = Instant.parse("2026-12-26T10:00:00Z")
+    private val clock = Clock.fixed(now, ZoneOffset.UTC)
 
     private val hound = Book("ol:hound", "The Hound", listOf("Doyle"), pageCount = 256)
     private val study = Book("ol:study", "A Study in Scarlet", listOf("Doyle"))
@@ -86,6 +96,47 @@ class BookDetailsViewModelTest {
         assertEquals(256, entry.currentPage)
         assertEquals(5, entry.rating)
     }
+
+    @Test
+    fun `finishing today stores the current time`() = runTest {
+        val library = FakeLibraryRepository()
+        val viewModel = BookDetailsViewModel("ol:hound", TestBooks(), library, clock)
+        viewModel.uiState.first { it.details != null }
+
+        viewModel.onStatusSelected(ReadingStatus.Read, rating = 4, finished = FinishDate.Today)
+
+        assertEquals(now.toEpochMilli(), library.current.single().finishedAt)
+    }
+
+    @Test
+    fun `a past finish date is kept and a future one is clamped to today`() = runTest {
+        val library = FakeLibraryRepository()
+        val viewModel = BookDetailsViewModel("ol:hound", TestBooks(), library, clock)
+        viewModel.uiState.first { it.details != null }
+
+        viewModel.onStatusSelected(ReadingStatus.Read, finished = FinishDate.On(LocalDate.of(2024, 3, 12)))
+        assertEquals(LocalDate.of(2024, 3, 12), library.current.single().finishedDate())
+
+        viewModel.onStatusSelected(ReadingStatus.Read, finished = FinishDate.On(LocalDate.of(2030, 1, 1)))
+        assertEquals(LocalDate.of(2026, 12, 26), library.current.single().finishedDate())
+    }
+
+    @Test
+    fun `unknown finish date and other statuses store no date`() = runTest {
+        val library = FakeLibraryRepository()
+        val viewModel = BookDetailsViewModel("ol:hound", TestBooks(), library, clock)
+        viewModel.uiState.first { it.details != null }
+
+        viewModel.onStatusSelected(ReadingStatus.Read, finished = FinishDate.Unknown)
+        assertNull(library.current.single().finishedAt)
+
+        viewModel.onStatusSelected(ReadingStatus.Read, finished = FinishDate.Today)
+        viewModel.onStatusSelected(ReadingStatus.Reading, currentPage = 10)
+        assertNull(library.current.single().finishedAt)
+    }
+
+    private fun LibraryEntry.finishedDate(): LocalDate? =
+        finishedAt?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
 
     @Test
     fun `remove deletes the entry`() = runTest {

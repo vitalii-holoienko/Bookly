@@ -36,6 +36,7 @@ data class LibraryEntryEntity(
     val currentPage: Int?,
     val rating: Int?,
     val updatedAt: Long,
+    val finishedAt: Long? = null,
 )
 
 data class LibraryEntryWithBook(

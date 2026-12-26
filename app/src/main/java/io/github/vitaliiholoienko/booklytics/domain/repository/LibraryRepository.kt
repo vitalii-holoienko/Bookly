@@ -20,6 +20,7 @@ interface LibraryRepository {
         subjects: List<String>,
         currentPage: Int? = null,
         rating: Int? = null,
+        finishedAt: Long? = null,
     )
 
     suspend fun remove(bookId: String)

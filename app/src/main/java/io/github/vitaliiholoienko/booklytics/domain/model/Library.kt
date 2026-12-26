@@ -1,6 +1,14 @@
 package io.github.vitaliiholoienko.booklytics.domain.model
 
+import java.time.LocalDate
+
 enum class ReadingStatus { WantToRead, Reading, Paused, Read, Dropped }
+
+sealed interface FinishDate {
+    data object Today : FinishDate
+    data class On(val date: LocalDate) : FinishDate
+    data object Unknown : FinishDate
+}
 
 data class LibraryEntry(
     val book: Book,
@@ -9,6 +17,7 @@ data class LibraryEntry(
     val rating: Int?,
     val subjects: List<String>,
     val updatedAt: Long,
+    val finishedAt: Long? = null,
 )
 
 data class BookDetails(

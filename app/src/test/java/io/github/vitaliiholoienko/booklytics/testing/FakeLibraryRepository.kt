@@ -38,8 +38,13 @@ class FakeLibraryRepository(
         subjects: List<String>,
         currentPage: Int?,
         rating: Int?,
+        finishedAt: Long?,
     ) {
-        val entry = LibraryEntry(book, status, currentPage, rating, subjects, updatedAt = ++clock)
+        val entry = LibraryEntry(
+            book, status, currentPage, rating, subjects,
+            updatedAt = ++clock,
+            finishedAt = finishedAt.takeIf { status == ReadingStatus.Read },
+        )
         entries.update { list -> list.filterNot { it.book.id == book.id } + entry }
     }
 

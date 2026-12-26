@@ -16,7 +16,7 @@ class ReadingStatsTest {
     private fun entry(
         id: String,
         status: ReadingStatus,
-        updatedAt: Long = millis(2026),
+        finishedAt: Long? = millis(2026),
         pages: Int? = 300,
         currentPage: Int? = null,
         rating: Int? = null,
@@ -27,7 +27,8 @@ class ReadingStatsTest {
         currentPage = currentPage,
         rating = rating,
         subjects = subjects,
-        updatedAt = updatedAt,
+        updatedAt = millis(2026, 12, 20),
+        finishedAt = finishedAt.takeIf { status == ReadingStatus.Read },
     )
 
     @Test
@@ -44,8 +45,8 @@ class ReadingStatsTest {
         val stats = ReadingStats.from(
             listOf(
                 entry("a", ReadingStatus.Read),
-                entry("b", ReadingStatus.Read, updatedAt = millis(2025, 12, 31)),
-                entry("c", ReadingStatus.Read, updatedAt = millis(2026, 1, 1)),
+                entry("b", ReadingStatus.Read, finishedAt = millis(2025, 12, 31)),
+                entry("c", ReadingStatus.Read, finishedAt = millis(2026, 1, 1)),
                 entry("d", ReadingStatus.Reading),
             ),
             2026,
@@ -54,6 +55,21 @@ class ReadingStatsTest {
         assertEquals(2, stats.readThisYear)
         assertEquals(1, stats.readingNow)
         assertEquals(4, stats.totalBooks)
+    }
+
+    @Test
+    fun `a book read years ago and added today does not count this year`() {
+        val stats = ReadingStats.from(
+            listOf(
+                entry("old", ReadingStatus.Read, finishedAt = millis(2024, 3, 12)),
+                entry("forgotten", ReadingStatus.Read, finishedAt = null),
+            ),
+            2026,
+            zone,
+        )
+        assertEquals(0, stats.readThisYear)
+        assertEquals(0, stats.pagesThisYear)
+        assertEquals(2, stats.totalBooks)
     }
 
     @Test

@@ -58,6 +58,8 @@
 
     <string name="cd_back">Back</string>
     <string name="action_save">Save</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
 
     <string name="status_want_to_read">Want to read</string>
     <string name="status_reading">Reading</string>
@@ -74,6 +76,10 @@
     </plurals>
     <string name="status_rating_title">How was it?</string>
     <string name="status_rating_skip">Save without rating</string>
+    <string name="status_finished_when">When did you finish it?</string>
+    <string name="status_finished_today">Today</string>
+    <string name="status_finished_pick">Pick a date</string>
+    <string name="status_finished_unknown">Don\'t remember</string>
     <plurals name="cd_rating_stars">
         <item quantity="one">%1$d star</item>
         <item quantity="other">%1$d stars</item>
@@ -82,6 +88,7 @@
     <string name="details_add_to_library">Add to library</string>
     <string name="details_reading_page">Reading · p. %1$d</string>
     <string name="details_read_rating">Read · %1$d ★</string>
+    <string name="details_finished_on">Finished %1$s</string>
     <string name="details_rating">Rating</string>
     <string name="details_pages">Pages</string>
     <string name="details_published">Published</string>

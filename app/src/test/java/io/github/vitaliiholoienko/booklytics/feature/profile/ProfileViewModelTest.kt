@@ -39,6 +39,7 @@ class ProfileViewModelTest {
         rating = null,
         subjects = emptyList(),
         updatedAt = now.toEpochMilli(),
+        finishedAt = now.toEpochMilli(),
     )
 
     private fun viewModel(

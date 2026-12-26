@@ -16,8 +16,10 @@ data class ReadingStats(
     companion object {
         fun from(entries: List<LibraryEntry>, year: Int, zone: ZoneId): ReadingStats {
             val finishedThisYear = entries.filter { entry ->
+                val finishedAt = entry.finishedAt
                 entry.status == ReadingStatus.Read &&
-                    Instant.ofEpochMilli(entry.updatedAt).atZone(zone).year == year
+                    finishedAt != null &&
+                    Instant.ofEpochMilli(finishedAt).atZone(zone).year == year
             }
             val pagesFromReading = entries
                 .filter { it.status == ReadingStatus.Reading || it.status == ReadingStatus.Paused }

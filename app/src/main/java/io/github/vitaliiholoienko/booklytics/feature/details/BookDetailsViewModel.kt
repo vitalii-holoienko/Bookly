@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.vitaliiholoienko.booklytics.domain.model.Book
 import io.github.vitaliiholoienko.booklytics.domain.model.BookDetails
+import io.github.vitaliiholoienko.booklytics.domain.model.FinishDate
 import io.github.vitaliiholoienko.booklytics.domain.model.LibraryEntry
 import io.github.vitaliiholoienko.booklytics.domain.model.ReadingStatus
 import io.github.vitaliiholoienko.booklytics.domain.model.SeriesBook
@@ -19,6 +20,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.LocalDate
+import java.time.LocalTime
 
 data class BookDetailsUiState(
     val book: Book? = null,
@@ -37,6 +41,7 @@ class BookDetailsViewModel(
     private val bookId: String,
     private val books: BookRepository,
     private val library: LibraryRepository,
+    private val clock: Clock = Clock.systemDefaultZone(),
 ) : ViewModel() {
 
     private val remote = MutableStateFlow(BookDetailsUiState(book = books.peekBook(bookId)))
@@ -52,7 +57,12 @@ class BookDetailsViewModel(
 
     fun onRetry() = load()
 
-    fun onStatusSelected(status: ReadingStatus, currentPage: Int? = null, rating: Int? = null) {
+    fun onStatusSelected(
+        status: ReadingStatus,
+        currentPage: Int? = null,
+        rating: Int? = null,
+        finished: FinishDate = FinishDate.Today,
+    ) {
         val book = uiState.value.book ?: return
         val subjects = uiState.value.details?.subjects ?: uiState.value.entry?.subjects.orEmpty()
         val page = currentPage?.let { page -> book.pageCount?.let { page.coerceIn(0, it) } ?: page.coerceAtLeast(0) }
@@ -63,8 +73,20 @@ class BookDetailsViewModel(
                 subjects = subjects,
                 currentPage = if (status == ReadingStatus.Read) book.pageCount else page,
                 rating = rating?.coerceIn(1, 5),
+                finishedAt = if (status == ReadingStatus.Read) finished.toEpochMillis() else null,
             )
         }
+    }
+
+    private fun FinishDate.toEpochMillis(): Long? = when (this) {
+        FinishDate.Today -> clock.millis()
+        is FinishDate.On -> date
+            .coerceAtMost(LocalDate.now(clock))
+            .atTime(LocalTime.NOON)
+            .atZone(clock.zone)
+            .toInstant()
+            .toEpochMilli()
+        FinishDate.Unknown -> null
     }
 
     fun onRemoveFromLibrary() {

@@ -35,6 +35,7 @@ class RoomLibraryRepository(
         subjects: List<String>,
         currentPage: Int?,
         rating: Int?,
+        finishedAt: Long?,
     ) {
         dao.upsert(
             book = book.toEntity(subjects),
@@ -44,6 +45,7 @@ class RoomLibraryRepository(
                 currentPage = currentPage,
                 rating = rating,
                 updatedAt = clock.millis(),
+                finishedAt = finishedAt.takeIf { status == ReadingStatus.Read },
             ),
         )
     }
@@ -77,5 +79,6 @@ private fun LibraryEntryWithBook.toDomain(): LibraryEntry? {
         rating = entry.rating,
         subjects = book.subjects,
         updatedAt = entry.updatedAt,
+        finishedAt = entry.finishedAt,
     )
 }

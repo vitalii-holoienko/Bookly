@@ -5,6 +5,7 @@ import io.github.vitaliiholoienko.booklytics.BuildConfig
 import io.github.vitaliiholoienko.booklytics.data.DefaultBookRepository
 import io.github.vitaliiholoienko.booklytics.data.RoomLibraryRepository
 import io.github.vitaliiholoienko.booklytics.data.local.BooklyticsDatabase
+import io.github.vitaliiholoienko.booklytics.data.local.MIGRATION_1_2
 import io.github.vitaliiholoienko.booklytics.data.prefs.DataStoreUserPreferencesRepository
 import io.github.vitaliiholoienko.booklytics.data.prefs.userPreferencesDataStore
 import io.github.vitaliiholoienko.booklytics.data.remote.createHttpClient
@@ -32,7 +33,9 @@ val networkModule = module {
 
 val databaseModule = module {
     single {
-        Room.databaseBuilder(androidContext(), BooklyticsDatabase::class.java, BooklyticsDatabase.NAME).build()
+        Room.databaseBuilder(androidContext(), BooklyticsDatabase::class.java, BooklyticsDatabase.NAME)
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
     single { get<BooklyticsDatabase>().libraryDao() }
 }

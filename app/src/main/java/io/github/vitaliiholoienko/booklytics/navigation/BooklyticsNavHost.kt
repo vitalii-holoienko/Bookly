@@ -11,14 +11,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import io.github.vitaliiholoienko.booklytics.R
 import io.github.vitaliiholoienko.booklytics.domain.model.Book
 import io.github.vitaliiholoienko.booklytics.feature.details.BookDetailsScreen
 import io.github.vitaliiholoienko.booklytics.feature.home.HomeScreen
 import io.github.vitaliiholoienko.booklytics.feature.library.LibraryScreen
+import io.github.vitaliiholoienko.booklytics.feature.profile.ProfileScreen
 import io.github.vitaliiholoienko.booklytics.feature.scanner.IsbnLookupScreen
 import io.github.vitaliiholoienko.booklytics.feature.search.SearchScreen
-import io.github.vitaliiholoienko.booklytics.ui.components.PlaceholderScreen
 
 @Composable
 fun BooklyticsNavHost(
@@ -41,7 +40,7 @@ fun BooklyticsNavHost(
         composable<LibraryRoute> {
             LibraryScreen(contentPadding = contentPadding, onBookClick = openBook)
         }
-        composable<ProfileRoute> { PlaceholderScreen(R.string.nav_profile, contentPadding) }
+        composable<ProfileRoute> { ProfileScreen(contentPadding = contentPadding) }
         composable<IsbnLookupRoute> { entry ->
             IsbnLookupScreen(
                 isbn = entry.toRoute<IsbnLookupRoute>().isbn,

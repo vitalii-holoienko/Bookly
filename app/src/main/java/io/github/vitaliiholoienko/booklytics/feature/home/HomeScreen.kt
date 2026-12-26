@@ -2,6 +2,14 @@ package io.github.vitaliiholoienko.booklytics.feature.home
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
@@ -112,7 +118,7 @@ private fun HomeFeed(
         verticalArrangement = Arrangement.spacedBy(28.dp),
     ) {
         item(key = "header") {
-            GlowHeader(currentRead = state.currentRead, onBookClick = onBookClick)
+            GlowHeader(currentReads = state.currentReads, onBookClick = onBookClick)
         }
         items(state.rows, key = { it.key }) { row ->
             when (row) {
@@ -125,12 +131,13 @@ private fun HomeFeed(
 
 @Composable
 private fun GlowHeader(
-    currentRead: CurrentRead?,
+    currentReads: List<CurrentRead>,
     onBookClick: (Book) -> Unit,
 ) {
-    var coverGlow by remember(currentRead?.book?.id) { mutableStateOf<Color?>(null) }
-    val targetGlow = coverGlow
-        ?: currentRead?.let { lerp(coverColorFor(it.book.id), Color.White, 0.12f) }
+    val pagerState = rememberPagerState(pageCount = { currentReads.size })
+    val coverColors = remember { mutableStateMapOf<String, Color>() }
+    val shown = currentReads.getOrNull(pagerState.currentPage)
+    val targetGlow = shown?.let { coverColors[it.book.id] ?: lerp(coverColorFor(it.book.id), Color.White, 0.12f) }
         ?: DefaultGlow
     val glow by animateColorAsState(targetGlow, tween(600), label = "home-glow")
 
@@ -150,26 +157,66 @@ private fun GlowHeader(
         Column(
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp)
                 .padding(top = 8.dp, bottom = 4.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            GreetingRow()
-            if (currentRead != null) {
-                ContinueReadingCard(
-                    currentRead = currentRead,
-                    onContinue = { onBookClick(currentRead.book) },
-                    onCoverColor = { coverGlow = lerp(it, Color.White, 0.08f) },
-                )
+            GreetingRow(modifier = Modifier.padding(horizontal = 20.dp))
+            if (currentReads.isNotEmpty()) {
+                HorizontalPager(
+                    state = pagerState,
+                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    pageSpacing = 16.dp,
+                    verticalAlignment = Alignment.Bottom,
+                    key = { currentReads[it].book.id },
+                ) { page ->
+                    val currentRead = currentReads[page]
+                    ContinueReadingCard(
+                        currentRead = currentRead,
+                        onContinue = { onBookClick(currentRead.book) },
+                        onCoverColor = { coverColors[currentRead.book.id] = lerp(it, Color.White, 0.08f) },
+                    )
+                }
+                if (currentReads.size > 1) {
+                    PagerDots(
+                        count = currentReads.size,
+                        selected = pagerState.currentPage,
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GreetingRow() {
+private fun PagerDots(count: Int, selected: Int, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.home_reading_position, selected + 1, count)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { index ->
+            val active = index == selected
+            val width by animateDpAsState(if (active) 18.dp else 6.dp, tween(250), label = "dot")
+            Box(
+                modifier = Modifier
+                    .height(6.dp)
+                    .width(width)
+                    .clip(CircleShape)
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
+                    ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun GreetingRow(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -445,9 +492,12 @@ private fun HomeContentPreview() {
     BooklyticsTheme {
         HomeScreenContent(
             state = HomeUiState.Content(
-                currentRead = CurrentRead(
-                    Book("hound", "The Hound of the Baskervilles", listOf("Arthur Conan Doyle"), pageCount = 380),
-                    currentPage = 142,
+                currentReads = listOf(
+                    CurrentRead(
+                        Book("hound", "The Hound of the Baskervilles", listOf("Arthur Conan Doyle"), pageCount = 380),
+                        currentPage = 142,
+                    ),
+                    CurrentRead(Book("dune", "Dune", listOf("Frank Herbert"), pageCount = 600), currentPage = 410),
                 ),
                 rows = listOf(
                     HomeRow.Books(BookSection(SectionType.PickedForYou, previewBooks)),

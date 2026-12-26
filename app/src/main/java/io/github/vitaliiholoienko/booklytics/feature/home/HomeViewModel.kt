@@ -35,11 +35,11 @@ class HomeViewModel(
     private var genreJob: Job? = null
 
     val uiState: StateFlow<HomeUiState> =
-        combine(library.observeCurrentRead(), sections, genreRow) { currentRead, result, genre ->
+        combine(library.observeCurrentReads(), sections, genreRow) { currentReads, result, genre ->
             when (result) {
                 null -> HomeUiState.Loading
                 SectionsResult.Failed -> HomeUiState.Error
-                is SectionsResult.Loaded -> HomeUiState.Content(currentRead, buildRows(result.sections, genre))
+                is SectionsResult.Loaded -> HomeUiState.Content(currentReads, buildRows(result.sections, genre))
             }
         }.stateIn(
             scope = viewModelScope,

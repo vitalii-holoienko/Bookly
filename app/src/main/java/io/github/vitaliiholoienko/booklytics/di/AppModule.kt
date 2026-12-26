@@ -16,6 +16,7 @@ import io.github.vitaliiholoienko.booklytics.feature.details.BookDetailsViewMode
 import io.github.vitaliiholoienko.booklytics.feature.home.HomeViewModel
 import io.github.vitaliiholoienko.booklytics.feature.library.LibraryViewModel
 import io.github.vitaliiholoienko.booklytics.feature.onboarding.OnboardingViewModel
+import io.github.vitaliiholoienko.booklytics.feature.profile.ProfileViewModel
 import io.github.vitaliiholoienko.booklytics.feature.scanner.IsbnLookupViewModel
 import io.github.vitaliiholoienko.booklytics.feature.search.SearchViewModel
 import io.github.vitaliiholoienko.booklytics.ui.AppViewModel
@@ -52,6 +53,7 @@ val featureModule = module {
     viewModel { params -> BookDetailsViewModel(bookId = params.get(), books = get(), library = get()) }
     viewModel { params -> IsbnLookupViewModel(isbn = params.get(), books = get()) }
     viewModelOf(::SearchViewModel)
+    viewModel { ProfileViewModel(library = get(), preferences = get()) }
 }
 
 val appModule = module {

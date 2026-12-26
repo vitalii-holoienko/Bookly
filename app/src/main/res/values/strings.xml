@@ -17,6 +17,7 @@
     <string name="home_continue">Continue</string>
     <string name="home_progress">%1$d%% · p. %2$d of %3$d</string>
     <string name="home_keep_reading">Keep reading</string>
+    <string name="home_reading_position">Book %1$d of %2$d</string>
     <string name="home_section_picked">Picked for you</string>
     <string name="home_section_trending">Trending today</string>
     <string name="home_section_popular_picks">Popular picks</string>
@@ -113,4 +114,24 @@
     <string name="isbn_not_found">No book with ISBN %1$s in Open Library yet</string>
     <string name="isbn_search_instead">Search by title</string>
     <string name="isbn_error">Couldn\'t look up this ISBN</string>
+
+    <string name="profile_title">Your reading</string>
+    <string name="profile_goal_title">Reading goal %1$d</string>
+    <string name="profile_goal_title_plain">Reading goal</string>
+    <string name="profile_goal_progress">%1$d of %2$d books</string>
+    <string name="cd_goal_decrease">Lower the goal</string>
+    <string name="cd_goal_increase">Raise the goal</string>
+    <string name="profile_stat_reading">Reading now</string>
+    <string name="profile_stat_want">Want to read</string>
+    <string name="profile_stat_pages">Pages this year</string>
+    <string name="profile_stat_rating">Average rating</string>
+    <string name="profile_genres">Favourite genres</string>
+    <string name="profile_genres_empty">No genres yet. Pick a few to tune your feed.</string>
+    <string name="profile_edit">Edit</string>
+    <string name="profile_top_subjects">You read most about</string>
+    <string name="profile_about">About</string>
+    <string name="profile_version">Version %1$s</string>
+    <string name="profile_data_source">Book data from Open Library</string>
+    <string name="profile_source_code">Source code on GitHub</string>
+    <string name="profile_fonts">Fonts: Fraunces and Inter, SIL Open Font License</string>
 </resources>

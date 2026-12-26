@@ -8,7 +8,7 @@ sealed interface HomeUiState {
     data object Loading : HomeUiState
 
     data class Content(
-        val currentRead: CurrentRead?,
+        val currentReads: List<CurrentRead>,
         val rows: List<HomeRow>,
     ) : HomeUiState
 

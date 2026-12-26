@@ -127,9 +127,22 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(TestRepository(), library, FakeUserPreferencesRepository())
 
         viewModel.uiState.test {
-            val current = awaitContent().currentRead
-            assertEquals("Dune", current?.book?.title)
-            assertEquals(0.25f, current?.progress)
+            val current = awaitContent().currentReads.single()
+            assertEquals("Dune", current.book.title)
+            assertEquals(0.25f, current.progress)
+        }
+    }
+
+    @Test
+    fun `several books in progress are all shown, latest first`() = runTest {
+        val library = FakeLibraryRepository()
+        library.setStatus(Book("ol:1", "Dune", emptyList()), ReadingStatus.Reading, emptyList(), currentPage = 10)
+        library.setStatus(Book("ol:2", "Emma", emptyList()), ReadingStatus.Reading, emptyList(), currentPage = 20)
+        library.setStatus(Book("ol:3", "Ulysses", emptyList()), ReadingStatus.Read, emptyList())
+        val viewModel = HomeViewModel(TestRepository(), library, FakeUserPreferencesRepository())
+
+        viewModel.uiState.test {
+            assertEquals(listOf("Emma", "Dune"), awaitContent().currentReads.map { it.book.title })
         }
     }
 
